@@ -408,6 +408,7 @@ export function registerPlatformTools(tool: ToolRegistrar, client: CookieMunchCl
         .optional()
         .describe('How to drive that system: { open, poll, statuses } required, plus optional subjectLookup, auth, idempotencyHeader, grantRevoke and webhook. Omit it when using preset.'),
       requireApproval: z.boolean().optional().describe('Park every erasure for this system (task status awaiting_approval) until a person approves it with approve_dsar_task. Default false.'),
+      approvalExcept: z.array(z.enum(['product', 'identity', 'rights_page', 'admin', 'account_deletion', 'processor_forward'])).optional().describe('With requireApproval: case sources or origins whose erasures run without approval, e.g. ["account_deletion"]. A legal hold always waits.'),
       dryRun: z.boolean().optional().describe('Validate everything and answer the connection that would be created, storing nothing.'),
       verify: z
         .union([z.literal(true), z.literal('warn'), z.literal('defer')])

@@ -269,7 +269,7 @@ export function registerTools(server: ToolServer, client: CookieMunchClient): vo
   tool('list_dsar', 'List all Data Subject Access Requests for your organization.', {}, () => client.dsar.list());
   tool(
     'update_dsar_executor',
-    'Change a connected system in place — its profile, address, credential, label (null removes it), auto flag, requireApproval (true parks its erasures until approve_dsar_task) presetPinned (true stops preset upgrades) or preset (another preset of the same family, cm-standard-v1 → cm-standard-v2, moves it in place keeping id, credentials and history). Only what you pass changes; the stored credential is kept unless you give a new one. A profile edit on a preset-built connection is recorded in profileOverrides, so an upgrade keeps it. With dryRun, answers the connection as it would be and a diff, and changes nothing.',
+    'Change a connected system in place — its profile, address, credential, label (null removes it), auto flag, requireApproval (true parks its erasures until approve_dsar_task), approvalExcept (case sources/origins whose erasures skip approval; null clears), presetPinned (true stops preset upgrades) or preset (another preset of the same family, cm-standard-v1 → cm-standard-v2, moves it in place keeping id, credentials and history). Only what you pass changes; the stored credential is kept unless you give a new one. A profile edit on a preset-built connection is recorded in profileOverrides, so an upgrade keeps it. With dryRun, answers the connection as it would be and a diff, and changes nothing.',
     {
       id: z.string(),
       patch: z.record(z.unknown()),
@@ -1520,10 +1520,11 @@ export function registerTools(server: ToolServer, client: CookieMunchClient): vo
     emailVerifiedClaim: z.string().optional().describe('Default email_verified; must be exactly true.'),
     sessionCookieName: z.string().optional().describe('Default __session: the cookie the hosted page on your custom domain reads.'),
     trustEmailClaim: z.boolean().optional().describe('clerk/atlas only, default false. True: a token without the verified claim is accepted, its email claim taken as verified. Set only if every address your provider puts in that claim is verified.'),
+    keepPreviousDays: z.number().int().min(1).max(30).optional().describe('The issuer or key set changes (a domain move): sessions the replaced setting signed still verify for this many days.'),
   };
   const identityBody = (a: Record<string, unknown>) => {
     const out: Record<string, unknown> = { type: a.type, issuer: a.issuer };
-    for (const k of ['jwksUrl', 'audience', 'authorizedParties', 'emailClaim', 'emailVerifiedClaim', 'sessionCookieName', 'trustEmailClaim']) if (a[k] !== undefined) out[k] = a[k];
+    for (const k of ['jwksUrl', 'audience', 'authorizedParties', 'emailClaim', 'emailVerifiedClaim', 'sessionCookieName', 'trustEmailClaim', 'keepPreviousDays']) if (a[k] !== undefined) out[k] = a[k];
     return out as never;
   };
 

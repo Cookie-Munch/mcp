@@ -2,6 +2,19 @@
 
 Every published release, newest first. Dates are the day the version was cut. Each release tracks the same-numbered `@cookiemunch/sdk`.
 
+## 0.25.0 (2026-11-25)
+
+- Added: `create_tenant`, `create_tenants_bulk`, `list_tenants`, `get_tenant`, `update_tenant`, `delete_tenant`.
+- Added: `move_site`; `preDeploy` on `integration_health`; `approvalExcept` on connections; `keepPreviousDays` on a site's rights identity.
+
+## 0.24.0 (2026-11-20)
+
+- Changed: `issue_org_key` no longer requires `scopes` with a full-access key (it mints a full-access key in that org); an account key still sends them. `list_org_keys` and `issue_org_key` accept a full-access key.
+
+## 0.23.0 (2026-11-20)
+
+- Changed: tool descriptions say a full-access key already holds the partner-sync scopes. No tool added or removed.
+
 ## 0.22.0 (2026-11-17)
 
 - Added: `retry_dsar_task`.

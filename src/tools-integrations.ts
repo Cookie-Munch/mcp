@@ -27,10 +27,90 @@ export function registerIntegrationTools(tool: ToolRegistrar, client: CookieMunc
   );
 
   tool(
+    'move_site',
+    'Move a site to a new domain in one call: its domain (old one kept as an alias), every config URL on the old host, its own sign-in provider (old issuer still trusted for trustOldDays) and each connected system\u2019s baseUrl. Each write goes through its own route. dryRun lists every change and refusal first; after a refusal, call it again: what moved is skipped. notChanged says what it cannot rewrite.',
+    {
+      cbid: z.string(),
+      to: z.string().describe('The new host, e.g. linkhub.xyz.'),
+      from: z.string().optional().describe('The old host; default the site domain.'),
+      keepOld: z.boolean().optional().describe('Keep the old domain as an alias (default true).'),
+      trustOldDays: z.number().int().min(0).max(30).optional().describe('Days old-issuer sessions keep verifying (default 14).'),
+      dryRun: z.boolean().optional(),
+    },
+    (a) => {
+      const { cbid, dryRun, ...input } = a as { cbid: string; dryRun?: boolean; to: string; from?: string; keepOld?: boolean; trustOldDays?: number };
+      return client.sites.move(cbid, input, { dryRun: dryRun === true });
+    },
+  );
+
+  const tenantInput = {
+    externalId: z.string().describe('Your id for this customer (creator, shop): unique per parent.'),
+    name: z.string().optional(),
+    path: z.string().optional().describe('A path tenant on your host, e.g. /ana: consent scoped to it, not counted against the plan domains. Send path or domains.'),
+    domains: z.array(z.string()).max(10).optional().describe('A tenant with its own domain: the first is its domain, the rest aliases.'),
+    controller: z.object({ name: z.string(), email: z.string().optional(), url: z.string().optional(), address: z.string().optional() }).passthrough().optional().describe('The customer, controller for their visitors.'),
+    inherit: z.array(z.enum(['banner', 'categories', 'cookies'])).optional().describe('Copied from the parent at creation (default all three).'),
+  };
+  tool(
+    'create_tenant',
+    'Create a tenant: a site for one of your customers (a creator, a shop), who is the controller for their own visitors. It gets its own banner, consent ledger, rights page and cases; its cases reach your cm-standard-v2 connections with scope.tenant = externalId. Idempotent by externalId. Use dryRun first.',
+    { parentCbid: z.string().describe('Your site the tenant belongs to.'), ...tenantInput, dryRun: z.boolean().optional() },
+    (a) => {
+      const { parentCbid, dryRun, ...input } = a as { parentCbid: string; dryRun?: boolean } & Record<string, unknown>;
+      return client.tenants.create(parentCbid, input as never, { dryRun: dryRun === true });
+    },
+  );
+  tool(
+    'create_tenants_bulk',
+    'Create up to 100 tenants in one call. Each is idempotent by externalId: send the same list again to resume a run that stopped. One result per item.',
+    { parentCbid: z.string(), tenants: z.array(z.object(tenantInput)).min(1).max(100), dryRun: z.boolean().optional() },
+    (a) => {
+      const { parentCbid, tenants, dryRun } = a as { parentCbid: string; tenants: never[]; dryRun?: boolean };
+      return client.tenants.createBulk(parentCbid, tenants, { dryRun: dryRun === true });
+    },
+  );
+  tool(
+    'list_tenants',
+    'A site’s tenants, ordered by externalId, one page at a time (pass nextCursor back as cursor). Read-only.',
+    { parentCbid: z.string(), limit: z.number().int().min(1).max(500).optional(), cursor: z.string().optional() },
+    (a) => {
+      const { parentCbid, limit, cursor } = a as { parentCbid: string; limit?: number; cursor?: string };
+      return client.tenants.list(parentCbid, { ...(limit !== undefined ? { limit } : {}), ...(cursor ? { cursor } : {}) });
+    },
+  );
+  tool(
+    'get_tenant',
+    'One tenant by your id for the customer: its cbid, rights page URL and the embed attributes its pages need. Read-only.',
+    { parentCbid: z.string(), externalId: z.string() },
+    (a) => client.tenants.get((a as { parentCbid: string }).parentCbid, (a as { externalId: string }).externalId),
+  );
+  tool(
+    'update_tenant',
+    'Change a tenant’s name, path (a creator who changed their handle) or controller.',
+    { parentCbid: z.string(), externalId: z.string(), name: z.string().nullable().optional(), path: z.string().optional(), controller: tenantInput.controller, dryRun: z.boolean().optional() },
+    (a) => {
+      const { parentCbid, externalId, dryRun, ...patch } = a as { parentCbid: string; externalId: string; dryRun?: boolean } & Record<string, unknown>;
+      return client.tenants.update(parentCbid, externalId, patch as never, { dryRun: dryRun === true });
+    },
+  );
+  tool(
+    'delete_tenant',
+    'Delete a tenant and everything its site holds (consent ledger, rights page, declarations). Irreversible: run with dryRun first. A parent with tenants cannot be deleted until they are.',
+    { parentCbid: z.string(), externalId: z.string(), dryRun: z.boolean().optional() },
+    (a) => {
+      const { parentCbid, externalId, dryRun } = a as { parentCbid: string; externalId: string; dryRun?: boolean };
+      return client.tenants.delete(parentCbid, externalId, { dryRun: dryRun === true });
+    },
+  );
+
+  tool(
     'integration_health',
     'Check every link a site’s privacy wiring depends on: the domain, the snippet and CSP on the live page, connected systems (base URL redirects, a test lookup), webhooks, partner links, Atlas cookie_consent, cookies needing review, the rights page, the mail provider and the request SLA. Each row has ok (null = could not check) and a fix hint. Read-only.',
-    { cbid: z.string().optional().describe('Site identifier; optional when the org has one site.') },
-    (a) => client.integrationHealth(a.cbid as string | undefined),
+    {
+      cbid: z.string().optional().describe('Site identifier; optional when the org has one site.'),
+      preDeploy: z.boolean().optional().describe('The tag is not live yet: CSP, snippet, mail provider and rights-verification failures read ok null with expectedBeforeGoLive.'),
+    },
+    (a) => client.integrationHealth(a.cbid as string | undefined, a.preDeploy === true ? { preDeploy: true } : undefined),
   );
 
   tool(
