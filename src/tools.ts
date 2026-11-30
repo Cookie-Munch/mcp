@@ -1122,7 +1122,7 @@ export function registerTools(server: ToolServer, client: CookieMunchClient): vo
 
   tool(
     'list_cookie_presets',
-    'Declaration presets for the platforms a site is built on (atlas, forumulate, chatly, cookiemunch, referalli, firstpromoter, partnerstack, tapfiliate, impact, seolyticize, lucida, hermetica, watchtower): each one’s parameters, what it has declared on this site, and whether the vendor’s live manifest can be imported yet. Read-only.',
+    'Declaration presets for the platforms a site is built on (atlas, forumulate, chatly, cookiemunch, referalli, firstpromoter, partnerstack, tapfiliate, impact, seolyticize, lucida, hermetica, watchtower, google-analytics, meta-pixel, linkedin-insight): each one’s parameters, what it has declared on this site, and whether the vendor’s live manifest can be imported yet. Read-only.',
     { cbid: z.string() },
     (a) => client.sites.cookiePresets(a.cbid as string),
   );
@@ -1132,7 +1132,7 @@ export function registerTools(server: ToolServer, client: CookieMunchClient): vo
     'Apply (or re-sync) a vendor preset: declares exactly what that platform writes — cookies and browser storage, with domain and lifetime — marked as declared by that vendor. Re-applying removes keys the vendor no longer writes. Names the owner declared are kept (skipped). Atlas needs frontendApiHost (and crossSubdomainCookies, default true); Chatly needs publicId. A row filed under a disabled category comes back in warnings with a suggestedConfigPatch.',
     {
       cbid: z.string(),
-      vendor: z.enum(['atlas', 'forumulate', 'chatly', 'cookiemunch', 'referalli', 'firstpromoter', 'partnerstack', 'tapfiliate', 'impact', 'seolyticize', 'lucida', 'hermetica', 'watchtower', 'referally']).describe('referally is the deprecated old name of referalli.'),
+      vendor: z.enum(['atlas', 'forumulate', 'chatly', 'cookiemunch', 'referalli', 'firstpromoter', 'partnerstack', 'tapfiliate', 'impact', 'seolyticize', 'lucida', 'hermetica', 'watchtower', 'google-analytics', 'meta-pixel', 'linkedin-insight', 'referally']).describe('referally is the deprecated old name of referalli.'),
       frontendApiHost: z.string().optional().describe('Atlas: your frontend API host, e.g. auth.example.com.'),
       crossSubdomainCookies: z.boolean().optional().describe('Atlas: default true — the cookies live on the parent domain.'),
       publishableKey: z.string().optional().describe('Atlas: your publishable key (pk_live_…). With frontendApiHost, the instance\'s declarations are read from Atlas\'s public GET https://<frontendApiHost>/v1/cookie_manifest when the site has no Atlas connection or its key cannot read them.'),
@@ -1232,7 +1232,7 @@ export function registerTools(server: ToolServer, client: CookieMunchClient): vo
   tool(
     'remove_cookie_preset',
     'Remove every declaration a vendor preset made on this site: a first-class preset, or a custom one (import_cookie_manifest) by its product id.',
-    { cbid: z.string(), vendor: z.string().describe('atlas, forumulate, chatly, cookiemunch, referalli, firstpromoter, partnerstack, tapfiliate, impact, seolyticize, lucida, hermetica, watchtower (referally is an alias of referalli), or a custom preset\'s product id.'), dryRun: dryRunArg },
+    { cbid: z.string(), vendor: z.string().describe('atlas, forumulate, chatly, cookiemunch, referalli, firstpromoter, partnerstack, tapfiliate, impact, seolyticize, lucida, hermetica, watchtower, google-analytics, meta-pixel, linkedin-insight (referally is an alias of referalli), or a custom preset\'s product id.'), dryRun: dryRunArg },
     (a) => client.sites.removeCookiePreset(a.cbid as string, a.vendor as 'atlas', a.dryRun ? { dryRun: true } : undefined),
   );
 

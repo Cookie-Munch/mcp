@@ -2,6 +2,10 @@
 
 Every published release, newest first. Dates are the day the version was cut. Each release tracks the same-numbered `@cookiemunch/sdk`.
 
+## 0.26.0 (2026-11-29)
+
+- Added: the `google-analytics`, `meta-pixel` and `linkedin-insight` cookie presets on `apply_cookie_preset` and the preset tools (SlideCold).
+
 ## 0.25.0 (2026-11-25)
 
 - Added: `create_tenant`, `create_tenants_bulk`, `list_tenants`, `get_tenant`, `update_tenant`, `delete_tenant`.
